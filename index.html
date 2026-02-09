@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lucky Envelope V22 - Advanced Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: linear-gradient(135deg, #d4af37 0%, #f9f295 50%, #ab8e28 100%); --red: #e74c3c; --dark: #0a0a0a; }
+        body { margin: 0; background: var(--dark); font-family: 'Hanuman', serif; color: white; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding-bottom: 60px; }
+        
+        .header-box { width: 90%; max-width: 360px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 20px; margin-top: 20px; text-align: center; }
+        .balance-val { font-size: 35px; font-weight: bold; color: #f1c40f; }
+
+        .envelope-area { position: relative; width: 140px; height: 180px; margin: 30px auto; cursor: pointer; perspective: 1000px; }
+        .paper { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: 120px; height: 80px; background: white; border-radius: 10px; z-index: 1; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; color: #d35400; opacity: 0; transition: 0.6s; }
+        .base { width: 100%; height: 100%; background: var(--red); border-radius: 0 0 15px 15px; position: relative; z-index: 3; border: 2px solid #c0392b; }
+        .flap { position: absolute; top: 0; width: 100%; height: 60px; background: #c0392b; border-radius: 0 0 50% 50%; z-index: 4; border-bottom: 2px solid #f1c40f; transform-origin: top; transition: 0.5s; }
+        .opened .flap { transform: rotateX(-160deg); }
+        .opened .paper { transform: translateX(-50%) translateY(-110px); opacity: 1; z-index: 10; }
+
+        .btn { background: var(--gold); color: #5d4e00; border: none; padding: 12px; width: 100%; border-radius: 12px; font-weight: bold; margin-top: 10px; cursor: pointer; font-family: 'Hanuman'; }
+        
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 20000; justify-content: center; align-items: center; }
+        .modal-card { background: white; color: #111; width: 90%; max-width: 380px; border-radius: 20px; padding: 20px; box-sizing: border-box; max-height: 90vh; overflow-y: auto; }
+        input, select { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        
+        /* Prize Row Style */
+        .prize-row { display: flex; align-items: center; gap: 5px; background: #f9f9f9; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #eee; }
+        .prize-row input { margin-top: 0; width: 60px; text-align: center; }
+        .btn-mini { background: #eee; border: 1px solid #ccc; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-del { background: #ff7675; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+
+        .admin-trigger { margin-top: 40px; opacity: 0.1; cursor: pointer; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="header-box">
+        <p style="margin:0; opacity:0.8;">សមតុល្យលុយ</p>
+        <div class="balance-val">$<span id="bal-text">0.00</span></div>
+        <button class="btn" onclick="openWd()">ដកលុយ</button>
+    </div>
+
+    <div class="envelope-area" id="envelope" onclick="openPrize()">
+        <div class="paper" id="win-text">0.00</div>
+        <div class="base"><div class="flap"></div></div>
+    </div>
+
+    <div id="ref-panel" style="display:none; text-align:center;">
+        <p>ណែនាំមិត្ត៖ <span id="cur-ref">0</span> / <span id="target-ref">0</span></p>
+        <button class="btn" style="background:white; color:black;" onclick="copyLink()">Copy Link</button>
+    </div>
+
+    <div class="admin-trigger" onclick="accessAdmin()">ADMIN ⚙️</div>
+
+    <div id="modal-admin" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="margin-top:0;">⚙️ Dashboard</h3>
+            
+            <label style="font-size:12px; font-weight:bold;">គ្រប់គ្រងរង្វាន់ (ទឹកប្រាក់ | ចំនួនសន្លឹក)</label>
+            <div id="prize-list-container" style="margin-top:10px;"></div>
+            <button class="btn" style="background:#0984e3; color:white; font-size:12px;" onclick="addPrizeRow()">+ បន្ថែមប្រភេទរង្វាន់</button>
+
+            <hr>
+            <label>Telegram Admin User</label>
+            <input type="text" id="adm-user">
+            <label>រូបភាព Ad (URL)</label>
+            <input type="text" id="adm-adimg">
+            <label>Unlimited Mode</label>
+            <select id="adm-un"><option value="on">បើក</option><option value="off">បិទ</option></select>
+            <label>ចំនួនត្រូវណែនាំ</label>
+            <input type="number" id="adm-goal">
+
+            <button class="btn" style="background:#27ae60; color:white; margin-top:20px;" onclick="saveSettings()">រក្សាទុក</button>
+            <button class="btn" style="background:#aaa; color:white;" onclick="closeModals()">បិទ</button>
+        </div>
+    </div>
+
+    <div id="modal-wd" class="modal-overlay">
+        <div class="modal-card">
+            <h3>💸 ដកលុយ</h3>
+            <input type="number" id="wd-amt" placeholder="ចំនួនទឹកប្រាក់">
+            <input type="text" id="wd-acc" placeholder="លេខគណនី">
+            <button class="btn" style="background:#27ae60; color:white;" onclick="confirmWd()">បញ្ជូន</button>
+            <button class="btn" onclick="closeModals()">បោះបង់</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script>
+        let config = {
+            admin: "saka2134", pass: "0319995568",
+            unlimited: "off", goal: 3, adImg: "https://via.placeholder.com/400x200",
+            prizes: [
+                { val: 0.1, stock: 10 },
+                { val: 0.5, stock: 5 }
+            ]
+        };
+
+        let bal = parseFloat(localStorage.getItem('V22_BAL') || 0);
+        let refs = parseInt(localStorage.getItem('V22_REFS') || 0);
+
+        window.onload = () => {
+            const saved = localStorage.getItem('V22_CONFIG');
+            if(saved) config = JSON.parse(saved);
+            if(window.location.search.includes('ref=')) { refs++; localStorage.setItem('V22_REFS', refs); }
+            refreshUI();
+            if(config.unlimited === "off" && localStorage.getItem('V22_WAIT')) {
+                document.getElementById('envelope').classList.add('opened');
+                document.getElementById('ref-panel').style.display = 'block';
+                if(refs >= config.goal) { 
+                    localStorage.removeItem('V22_WAIT'); localStorage.setItem('V22_REFS', 0); 
+                    location.reload(); 
+                }
+            }
+        };
+
+        function refreshUI() {
+            document.getElementById('bal-text').innerText = bal.toFixed(2);
+            document.getElementById('cur-ref').innerText = refs;
+            document.getElementById('target-ref').innerText = config.goal;
+        }
+
+        function openPrize() {
+            if(config.unlimited === "off" && localStorage.getItem('V22_WAIT')) return;
+            
+            let available = config.prizes.filter(p => p.stock > 0);
+            if(available.length === 0) return alert("រង្វាន់អស់ពីស្តុកហើយ!");
+
+            let p = available[Math.floor(Math.random() * available.length)];
+            p.stock--; // កាត់ស្តុក
+            bal += p.val;
+            
+            localStorage.setItem('V22_BAL', bal);
+            localStorage.setItem('V22_CONFIG', JSON.stringify(config));
+
+            document.getElementById('win-text').innerText = p.val.toFixed(2) + "$";
+            document.getElementById('envelope').classList.add('opened');
+            confetti({ particleCount: 100 });
+
+            if(config.unlimited === "off") {
+                localStorage.setItem('V22_WAIT', "true");
+                document.getElementById('ref-panel').style.display = 'block';
+            }
+            refreshUI();
+        }
+
+        function accessAdmin() {
+            if(prompt("Pass:") !== config.pass) return;
+            document.getElementById('modal-admin').style.display = 'flex';
+            document.getElementById('adm-user').value = config.admin;
+            document.getElementById('adm-adimg').value = config.adImg;
+            document.getElementById('adm-un').value = config.unlimited;
+            document.getElementById('adm-goal').value = config.goal;
+            renderPrizeEditor();
+        }
+
+        function renderPrizeEditor() {
+            const container = document.getElementById('prize-list-container');
+            container.innerHTML = "";
+            config.prizes.forEach((p, i) => {
+                container.innerHTML += `
+                <div class="prize-row">
+                    <input type="number" step="0.01" value="${p.val}" onchange="updateP(${i}, 'val', this.value)"> $ 
+                    <button class="btn-mini" onclick="changeStock(${i}, -1)">-</button>
+                    <input type="number" value="${p.stock}" readonly>
+                    <button class="btn-mini" onclick="changeStock(${i}, 1)">+</button>
+                    <button class="btn-del" onclick="deleteP(${i})">X</button>
+                </div>`;
+            });
+        }
+
+        function changeStock(i, n) { config.prizes[i].stock += n; renderPrizeEditor(); }
+        function updateP(i, field, v) { config.prizes[i][field] = parseFloat(v); }
+        function deleteP(i) { config.prizes.splice(i, 1); renderPrizeEditor(); }
+        function addPrizeRow() { config.prizes.push({val: 0.1, stock: 10}); renderPrizeEditor(); }
+
+        function saveSettings() {
+            config.admin = document.getElementById('adm-user').value;
+            config.adImg = document.getElementById('adm-adimg').value;
+            config.unlimited = document.getElementById('adm-un').value;
+            config.goal = parseInt(document.getElementById('adm-goal').value);
+            localStorage.setItem('V22_CONFIG', JSON.stringify(config));
+            alert("រក្សាទុកជោគជ័យ!"); location.reload();
+        }
+
+        function openWd() { document.getElementById('modal-wd').style.display = 'flex'; }
+        function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none'); }
+        function confirmWd() { 
+            const a = document.getElementById('wd-amt').value;
+            if(a > bal) return alert("លុយមិនគ្រប់!");
+            bal -= a; localStorage.setItem('V22_BAL', bal);
+            window.location.href = `https://t.me/${config.admin}?text=ដកលុយ៖ ${a}$`;
+        }
+        function copyLink() { navigator.clipboard.writeText(window.location.href + "?ref=1"); alert("Copied!"); }
+    </script>
+</body>
+      </html>
+      
